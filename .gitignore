@@ -1,0 +1,51 @@
+# --- Data: never commit (Reddit content, local databases) ---
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.dump
+*.sql.gz
+# small demo sample is the only data allowed in the repo
+!src/test/resources/sample/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+application-local.yml
+application-local.properties
+
+# --- Gradle / Maven ---
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+target/
+out/
+
+# --- IDE ---
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+# --- Local models and caches ---
+models/
+*.onnx
+*.gguf
+.cache/
+
+# --- Logs, eval results, OS ---
+*.log
+logs/
+eval-results/
+.DS_Store
+Thumbs.db
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
