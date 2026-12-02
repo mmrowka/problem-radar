@@ -140,7 +140,13 @@ ollama pull nomic-embed-text     # embeddings (stage 1)
 ollama list
 ```
 
-Note: Qwen3 "thinks" before answering by default. That is slower, and the thinking text shows up in the output. For quick tests, add `/no_think` at the end of the prompt. Through the API, set `"think": false`.
+Note on "thinking" (measured 2026-12-02, Ollama 0.40.19): the `qwen3:4b` tag behaved like a thinking-only model. It ignored `"think": false` and `/no_think`, and wrote 450–600 tokens of reasoning into the answer (about 30 s for "say hello in Polish"). For daily work, use the **instruct** variant, which answers directly:
+
+```bash
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+```
+
+Check which variant behaves how with a short prompt (step 8). Keep `qwen3:4b` only to compare "thinking vs direct" later.
 
 ## 7. Measure speed (notes for article 0)
 
@@ -180,8 +186,7 @@ A simple chat request:
 
 ```bash
 curl http://192.168.0.104:11434/api/chat -d '{
-  "model": "qwen3:4b",
-  "think": false,
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
   "stream": false,
   "messages": [{"role": "user", "content": "Say hello in Polish."}]
 }'
@@ -191,8 +196,7 @@ Tool calling (the model should answer with a `tool_calls` entry, not with text):
 
 ```bash
 curl http://192.168.0.104:11434/api/chat -d '{
-  "model": "qwen3:4b",
-  "think": false,
+  "model": "qwen3:4b-instruct-2507-q4_K_M",
   "stream": false,
   "messages": [{"role": "user", "content": "How many posts mention n8n?"}],
   "tools": [{
@@ -216,6 +220,7 @@ curl http://192.168.0.104:11434/api/chat -d '{
 |---|---|
 | `ollama ps` shows 100% CPU | `nvidia-smi` works? `journalctl -u ollama` mentions CUDA? Restart: `sudo systemctl restart ollama` |
 | Not reachable from another machine | `ss -ltnp \| grep 11434` shows `0.0.0.0`? `ufw status`? Legion awake (`ping`)? Same IP? |
+| Request "hangs" with `stream: false` | Nothing is returned until the whole answer is ready. A thinking model may write 500+ tokens first (~30 s at ~17 tok/s). Use `"stream": true` to see tokens as they come, or the instruct model |
 | Very slow 8B model | Expected on 4 GB VRAM. Use `qwen3:4b` for daily work and 8B only for comparisons |
 | Out of memory | Only one model loaded at a time: `ollama stop <model>`; check `free -h` |
 | Driver not loading after install | Secure Boot / MOK enrollment (step 2) |
