@@ -171,8 +171,11 @@ Fill in:
 
 | Model | Size | Where (from `ollama ps`) | VRAM used | eval rate (tok/s) | load duration |
 |---|---|---|---|---|---|
-| qwen3:4b | | | | | |
-| qwen3:8b | | | | | |
+| qwen3:4b-instruct-2507-q4_K_M | 2.5 GB | ~94% GPU (3.03 of 3.22 GB in VRAM, ctx 4096) | ~3.0 GB | 19–23 | 3.3 s (cold) |
+| qwen3:4b (thinking) | 2.5 GB | mostly GPU | ~2.8 GB | ~17 | – (941 tokens of reasoning for "say hello": 56 s) |
+| qwen3:8b | 5.2 GB | | | | |
+
+Measured 2026-12-02 over the API from another machine. Tool call (`count_posts`) with the instruct model: correct, 1.7 s. Embeddings (`nomic-embed-text`): ~14 texts/s (~120 tokens each).
 
 ## 8. Test from another machine
 
