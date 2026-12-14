@@ -1,5 +1,6 @@
 package com.mmrowka.problemradar;
 
+import com.mmrowka.problemradar.model.AskRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -9,13 +10,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/chat")
-public class LocalChatRest {
+public class ChatController {
 
-    private final LocalChatClient localChatClient;
+    private final ChatService chatService;
 
     @PostMapping(value = "/ask")
-    public String ask(@RequestBody String question) {
-        return localChatClient.askQuestion(question);
+    public String ask(@RequestBody AskRequest askRequest) {
+        return chatService.askQuestion(askRequest.question());
     }
 
 }

@@ -1,7 +1,6 @@
 package com.mmrowka.problemradar;
 
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.ollama.OllamaChatModel;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -9,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 public class ChatConfiguration {
 
     @Bean
-    ChatClient localClient(OllamaChatModel model) {
-        return ChatClient.create(model);
+    ChatClient localClient(ChatClient.Builder builder) {
+        return builder.build();
     }
 }
