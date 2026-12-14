@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Caches Gradle dependencies and wrapper distribution between runs
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # Integration tests use Testcontainers (Docker is available on ubuntu-latest); no Ollama needed
+      - name: Build
+        run: ./gradlew build
