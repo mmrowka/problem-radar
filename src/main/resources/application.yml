@@ -10,7 +10,17 @@ spring:
     locations: classpath:db/migration
   ai:
     ollama:
+      # Ollama runs on the Legion (0.0.0.0:11434, OLLAMA_KEEP_ALIVE=30m), see docs/setup/ollama-legion.md
       base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never   # models are already pulled on the server
+      chat:
+        options:
+          # instruct variant on purpose: plain qwen3:4b ignores think=false and reasons for ~1 min
+          model: qwen3:4b-instruct-2507-q4_K_M
+      embedding:
+        options:
+          model: nomic-embed-text
 
 management:
   endpoints:
