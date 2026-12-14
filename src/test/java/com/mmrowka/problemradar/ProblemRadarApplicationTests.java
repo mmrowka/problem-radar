@@ -8,7 +8,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest
+/**
+ * Starts the full context against a Testcontainers pgvector database.
+ * Must not need Ollama (CI has none): the base URL points at a closed port,
+ * so any model call during startup (e.g. a model pull) fails this test.
+ */
+@SpringBootTest(properties = {
+        "spring.ai.ollama.base-url=http://localhost:1",
+        "spring.ai.ollama.init.pull-model-strategy=never"
+})
 @Import(TestcontainersConfiguration.class)
 class ProblemRadarApplicationTests {
 
