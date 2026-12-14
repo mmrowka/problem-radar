@@ -2,9 +2,10 @@ spring:
   application:
     name: problem-radar
   profiles:
-    default: local   # pick with SPRING_PROFILES_ACTIVE=local|legion
+    # local|legion, from SPRING_PROFILES_ACTIVE in .env (or the real env var)
+    active: ${SPRING_PROFILES_ACTIVE:local}
   config:
-    # read DB_* from the same .env docker compose uses; real env vars still win
+    # read .env (DB_*, SPRING_PROFILES_ACTIVE, OLLAMA_BASE_URL), the same file docker compose uses; real env vars still win
     import: optional:file:.env[.properties]
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:problemradar}
