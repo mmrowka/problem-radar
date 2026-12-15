@@ -53,3 +53,16 @@ spring:
   ai:
     ollama:
       base-url: ${OLLAMA_BASE_URL:http://192.168.0.104:11434}
+
+---
+# import: one-off copy of the reddit-search SQLite file into Postgres, then exit. Never part of a normal start.
+spring:
+  config:
+    activate:
+      on-profile: import
+  main:
+    web-application-type: none
+
+problem-radar:
+  import:
+    sqlite-path: ${REDDIT_SQLITE_PATH}
