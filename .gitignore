@@ -4,6 +4,10 @@ data/
 *.sqlite
 *.sqlite3
 *.db-journal
+*.db-wal
+*.db-shm
+*.sqlite-*
+*.sqlite3-*
 *.dump
 *.sql.gz
 # small demo sample is the only data allowed in the repo
