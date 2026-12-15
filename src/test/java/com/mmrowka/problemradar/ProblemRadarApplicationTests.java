@@ -2,7 +2,9 @@ package com.mmrowka.problemradar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mmrowka.problemradar.importer.RedditImportRunner;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -22,6 +24,14 @@ class ProblemRadarApplicationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ObjectProvider<RedditImportRunner> importRunner;
+
+    @Test
+    void normalStartDoesNotRunTheImport() {
+        assertThat(importRunner.getIfAvailable()).isNull();
+    }
 
     @Test
     void contextStartsAndVectorExtensionIsInstalled() {
