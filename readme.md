@@ -1,0 +1,92 @@
+# problem-radar
+
+A Spring Boot app that will answer questions about what people complain about on Reddit, based on posts I have collected.
+
+It is also how I learn to build AI **into** a product, not just use AI to write code. I build it in stages and write about each one in a series called *Sink or Swim: A Java Developer Learns AI Engineering* (articles coming soon).
+
+## Status
+
+**Stage 0: setup.** There is one chat endpoint. It talks to a local model through Ollama, and the model can call one Java method as a tool. That tool (`countPosts`) still returns hard-coded sample numbers. Real data comes in stage 1.
+
+## Plan
+
+| Stage | What I build | What I want to understand |
+|---|---|---|
+| **0** | **Setup, local model, first tool call** | **how a model uses my code** |
+| 1 | Hybrid search in plain Postgres | embeddings, vector vs full-text search |
+| 2 | RAG with citations | how to make a model cite sources or say "I don't know" |
+| 3 | Evals in JUnit | how to measure an AI feature before "improving" it |
+| 4 | MCP server | how to give an agent tools, and why a tool description is a prompt |
+| 5 | Agent loop from scratch | when you need an agent, and how to put the brakes on |
+| 6 | Cost and observability | tokens, caching, choosing a model with numbers |
+| 7 | Prompt injection | attacking my own system, then defending it |
+| 8 | Deployment and summary | what actually mattered |
+
+## Stack
+
+- Java 21, Spring Boot 3.5, Gradle
+- Spring AI 1.1 with Ollama (`qwen3:4b-instruct-2507-q4_K_M`)
+- PostgreSQL 17 with pgvector, Flyway
+- Testcontainers, GitHub Actions
+
+## Run it
+
+You need Java 21, Docker and [Ollama](https://ollama.com).
+
+1. Download the model (about 2.5 GB):
+
+   ```bash
+   ollama pull qwen3:4b-instruct-2507-q4_K_M
+   ```
+
+2. Create your config and set `DB_PASSWORD` in it:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+3. Start the database and the app:
+
+   ```bash
+   docker compose up -d
+   ./gradlew bootRun
+   ```
+
+### Profiles
+
+Set `SPRING_PROFILES_ACTIVE` in `.env`:
+
+| Profile | Where Ollama runs |
+|---|---|
+| `local` (default) | on the same machine as the app |
+| `legion` | on my old work laptop, over the home network |
+
+To use Ollama on another machine, set `OLLAMA_BASE_URL`. Ollama has no authentication, so never expose its port to the internet. My server setup is described in [docs/setup/ollama-legion.md](docs/setup/ollama-legion.md).
+
+## Try it
+
+```bash
+curl -X POST http://localhost:8080/chat/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "How many posts mention n8n?"}'
+```
+
+The model should call `countPosts`, and you should see this in the app log:
+
+```text
+Tool countPosts: n8n
+```
+
+Now ask `What is n8n?`. The model should answer without calling the tool.
+
+## Tests
+
+```bash
+./gradlew build
+```
+
+The tests start PostgreSQL in Docker through Testcontainers. They do not need Ollama.
+
+## License
+
+[Apache 2.0](LICENSE)
