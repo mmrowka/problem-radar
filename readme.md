@@ -79,6 +79,16 @@ Tool countPosts: n8n
 
 Now ask `What is n8n?`. The model should answer without calling the tool.
 
+## Import Reddit data
+
+The posts come from my `reddit-search` tool, which keeps them in a SQLite file. Set `REDDIT_SQLITE_PATH` in `.env`, start the database and run the app with the `import` profile:
+
+```bash
+SPRING_PROFILES_ACTIVE=import ./gradlew bootRun
+```
+
+It copies posts, comments and problems to Postgres, prints a summary and exits. The file is opened read-only, and post authors are not imported. You can run it again: existing rows are updated, not duplicated. A normal start never runs the import.
+
 ## Tests
 
 ```bash
