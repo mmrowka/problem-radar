@@ -33,7 +33,7 @@ import java.util.Set;
 public class RedditImporter {
 
     private static final int BATCH_SIZE = 1000;
-    private static final Set<String> REMOVED_MARKERS = Set.of("[removed]", "[deleted]");
+    private static final Set<String> REMOVED_MARKERS = Set.of("[removed]", "[deleted]", "[ Removed by Reddit ]");
     private static final String COMMENT_PREFIX = "t1_";
     private static final String POST_PREFIX = "t3_";
 

@@ -62,11 +62,11 @@ class RedditImportTests {
 
         assertThat(summary.tables()).containsExactly(
                 new TableStats("posts", 5, 5, 0, 2, 1),
-                new TableStats("comments", BULK_COMMENTS + 4, BULK_COMMENTS + 3, 1, 1, 0),
+                new TableStats("comments", BULK_COMMENTS + 5, BULK_COMMENTS + 4, 1, 2, 0),
                 new TableStats("problems", 2, 2, 0, 0, 0),
                 new TableStats("problem_posts", 3, 1, 2, 0, 0));
         assertThat(count("posts")).isEqualTo(5);
-        assertThat(count("comments")).isEqualTo(BULK_COMMENTS + 3);
+        assertThat(count("comments")).isEqualTo(BULK_COMMENTS + 4);
         assertThat(count("problems")).isEqualTo(2);
         assertThat(count("problem_posts")).isEqualTo(1);
         assertThat(summary.format()).contains("posts", "comments", "problems", "problem_posts");
@@ -99,6 +99,7 @@ class RedditImportTests {
         assertThat(text("SELECT parent_comment_id FROM comments WHERE id = 'c2'")).isEqualTo("c1");
         assertThat(text("SELECT parent_comment_id FROM comments WHERE id = 'c3'")).isEqualTo("notinfile");
         assertThat(text("SELECT body FROM comments WHERE id = 'c2'")).isNull();
+        assertThat(text("SELECT body FROM comments WHERE id = 'c5'")).isNull();
 
         assertThat(text("SELECT merged_into::text FROM problems WHERE id = 1")).isEqualTo("2");
         assertThat(text("SELECT problem_id::text FROM problem_posts WHERE post_id = 'p1'")).isEqualTo("1");
@@ -169,7 +170,8 @@ class RedditImportTests {
                     ('c1', 'p1', 't3_p1', 'Top-level comment', 5, 1700000100),
                     ('c2', 'p1', 't1_c1', '[deleted]', 1, 1700000200),
                     ('c3', 'p1', 't1_notinfile', 'Reply to a comment that was never fetched', 1, 1700000300),
-                    ('c4', 'gone', 't3_gone', 'Comment without a post', 1, 1700000400);
+                    ('c4', 'gone', 't3_gone', 'Comment without a post', 1, 1700000400),
+                    ('c5', 'p1', 't3_p1', '[ Removed by Reddit ]', 1, 1700000500);
                 WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n < %d)
                 INSERT INTO komentarze SELECT 'bulk' || n, 'p4', 't3_p4', 'Comment ' || n, 0, 1700001000 + n FROM numbers;
                 INSERT INTO problemy VALUES (1, 'Merged problem', 'Made up', 2), (2, 'Active problem', NULL, NULL);
