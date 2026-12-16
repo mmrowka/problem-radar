@@ -6,7 +6,7 @@ It is also how I learn to build AI **into** a product, not just use AI to write 
 
 ## Status
 
-**Stage 0: setup.** There is one chat endpoint. It talks to a local model through Ollama, and the model can call one Java method as a tool. That tool (`countPosts`) still returns hard-coded sample numbers. Real data comes in stage 1.
+**Stage 1: data and search (in progress).** There is one chat endpoint. It talks to a local model through Ollama, and the model can call one Java method as a tool. That tool (`countPosts`) counts posts in PostgreSQL by a keyword in the title. Next: embeddings and hybrid search.
 
 ## Plan
 
@@ -56,10 +56,12 @@ You need Java 21, Docker and [Ollama](https://ollama.com).
 
 Set `SPRING_PROFILES_ACTIVE` in `.env`:
 
-| Profile | Where Ollama runs |
+| Profile | Where Ollama and PostgreSQL run |
 |---|---|
 | `local` (default) | on the same machine as the app |
 | `legion` | on my old work laptop, over the home network |
+
+To use a database on another machine, set `DB_HOST`. For example, `DB_HOST=localhost` with the `legion` profile uses Ollama on the Legion and the database on your own machine.
 
 To use Ollama on another machine, set `OLLAMA_BASE_URL`. Ollama has no authentication, so never expose its port to the internet. My server setup is described in [docs/setup/ollama-legion.md](docs/setup/ollama-legion.md).
 
@@ -74,7 +76,7 @@ curl -X POST http://localhost:8080/chat/ask \
 The model should call `countPosts`, and you should see this in the app log:
 
 ```text
-Tool countPosts: n8n
+Counting posts for phrase: n8n
 ```
 
 Now ask `What is n8n?`. The model should answer without calling the tool.
