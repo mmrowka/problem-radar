@@ -27,6 +27,11 @@ spring:
         options:
           model: nomic-embed-text
 
+problem-radar:
+  embedding:
+    # chunks per call to the embedding model; EMBEDDING_BATCH_SIZE (env or .env) changes it without a rebuild
+    batch-size: ${EMBEDDING_BATCH_SIZE:32}
+
 management:
   endpoints:
     web:

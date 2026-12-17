@@ -51,5 +51,20 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // need a running Ollama: ./gradlew ollamaTest
+        excludeTags 'ollama'
+    }
+}
+
+tasks.register('ollamaTest', Test) {
+    description = 'Runs the tests that call a real Ollama (OLLAMA_BASE_URL, default http://localhost:11434).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'ollama'
+    }
+    // always run against the live server, never reuse an earlier result
+    outputs.upToDateWhen { false }
 }
