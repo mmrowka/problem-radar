@@ -68,3 +68,12 @@ spring:
 problem-radar:
   import:
     sqlite-path: ${REDDIT_SQLITE_PATH}
+
+---
+# chunk: split posts and comments into chunks and save them, then exit. Never part of a normal start.
+spring:
+  config:
+    activate:
+      on-profile: chunk
+  main:
+    web-application-type: none
