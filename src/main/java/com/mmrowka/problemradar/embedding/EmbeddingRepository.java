@@ -31,6 +31,19 @@ public class EmbeddingRepository {
         return jdbcClient.sql("SELECT count(*) FROM chunks WHERE embedding IS NULL").query(Long.class).single();
     }
 
+    /** Chunks with and without a vector, and the table's size on disk. */
+    public ChunksTableState tableState() {
+        return jdbcClient.sql("""
+                        SELECT count(embedding) AS with_embedding,
+                               count(*) - count(embedding) AS without_embedding,
+                               pg_table_size('chunks') AS data_bytes,
+                               pg_indexes_size('chunks') AS index_bytes
+                        FROM chunks""")
+                .query((row, n) -> new ChunksTableState(row.getLong("with_embedding"),
+                        row.getLong("without_embedding"), row.getLong("data_bytes"), row.getLong("index_bytes")))
+                .single();
+    }
+
     /**
      * The next batch of chunks without an embedding, ordered by id, with ids greater than {@code afterId}.
      * Pass {@link #FIRST} for the first batch, then the id of the last chunk of the previous batch.

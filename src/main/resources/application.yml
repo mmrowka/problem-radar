@@ -85,3 +85,13 @@ spring:
       on-profile: chunk
   main:
     web-application-type: none
+
+---
+# embed: compute embeddings of chunks that have none, then exit. Never part of a normal start.
+# Ollama comes from local or legion, so run it with one of them: SPRING_PROFILES_ACTIVE=legion,embed
+spring:
+  config:
+    activate:
+      on-profile: embed
+  main:
+    web-application-type: none

@@ -101,6 +101,16 @@ SPRING_PROFILES_ACTIVE=chunk ./gradlew bootRun
 
 It saves the chunks to the `chunks` table, prints a summary and exits. Duplicate posts are skipped. You can run it again after a new import: a chunk with the same text keeps its embedding, a changed chunk gets its embedding cleared, and chunks that are no longer needed are deleted. A normal start never runs it.
 
+## Compute embeddings
+
+After chunking, run the app with the `embed` profile together with `local` or `legion`, which say where Ollama is:
+
+```bash
+SPRING_PROFILES_ACTIVE=legion,embed ./gradlew bootRun
+```
+
+It sends every chunk without an embedding to `nomic-embed-text`, `EMBEDDING_BATCH_SIZE` chunks per call (default 32), and saves each batch as soon as it comes back. Progress is logged every 10 seconds. At the end it prints a summary with the number of chunks with and without an embedding and the size of the `chunks` table, then exits. A stopped run keeps the batches it finished: run it again and it goes on with the rest. If a batch fails, the error names its chunk ids. A normal start never runs it.
+
 ## Tests
 
 ```bash
