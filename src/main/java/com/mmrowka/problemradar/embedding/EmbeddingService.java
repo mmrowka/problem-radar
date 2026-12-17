@@ -6,6 +6,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,8 @@ public class EmbeddingService {
 
     private static final String DOCUMENT_PREFIX = "search_document: ";
     private static final String QUERY_PREFIX = "search_query: ";
+    /** A run takes hours: often enough to follow, not one line per batch. */
+    private static final Duration PROGRESS_EVERY = Duration.ofSeconds(10);
 
     private final EmbeddingRepository embeddingRepository;
     private final EmbeddingModel embeddingModel;
@@ -41,23 +44,38 @@ public class EmbeddingService {
 
     /**
      * Embeds every chunk that has no embedding yet, batch-size chunks per model call.
-     * Not one transaction: each batch is saved as soon as the model returns, so a stopped run keeps its work.
+     * Each batch is saved in its own transaction as soon as the model returns, so a stopped run keeps
+     * the batches it finished and the next run goes on from there. The model call is outside the transaction.
+     * Logs progress (done of total, chunks per second, time left) every {@link #PROGRESS_EVERY}.
      *
      * @return how many chunks got an embedding
      */
     public long process() {
+        long start = System.nanoTime();
+        EmbeddingProgress progress = new EmbeddingProgress(embeddingRepository.countWithoutEmbedding(), start);
+        log.info("Embedding {} chunks, {} per model call", progress.total(), batchSize);
+
+        long processed = 0;
         long saved = 0;
+        long lastLog = start;
         UUID lastId = EmbeddingRepository.FIRST;
         while (true) {
             List<EmbeddingChunk> batch = embeddingRepository.findWithoutEmbedding(lastId, batchSize);
             if (batch.isEmpty()) {
+                log.info(progress.summary(processed, saved, System.nanoTime()));
                 return saved;
             }
 
             List<float[]> embeddings = embedBatch(batch.stream().map(EmbeddingChunk::content).toList());
             saved += embeddingRepository.saveEmbeddings(batch, embeddings);
+            processed += batch.size();
             lastId = batch.getLast().id();
-            log.info("Embedded {} chunks", saved);
+
+            long now = System.nanoTime();
+            if (now - lastLog >= PROGRESS_EVERY.toNanos()) {
+                log.info(progress.describe(processed, now));
+                lastLog = now;
+            }
         }
     }
 

@@ -12,10 +12,13 @@ import static org.mockito.Mockito.when;
 import com.mmrowka.problemradar.TestcontainersConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -31,6 +34,7 @@ import java.util.stream.IntStream;
         "problem-radar.embedding.batch-size=" + EmbeddingServiceTests.BATCH
 })
 @Import(TestcontainersConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class EmbeddingServiceTests {
 
     /** Not the default 32, to show the setting is used. */
@@ -74,6 +78,15 @@ class EmbeddingServiceTests {
 
         assertThat(saved).isEqualTo(CHUNKS);
         assertThat(chunksWithoutEmbedding()).isZero();
+    }
+
+    @Test
+    void logsTheTotalAtTheStartAndASummaryAtTheEnd(CapturedOutput output) {
+        embeddingService.process();
+
+        assertThat(output.getOut())
+                .contains("Embedding " + CHUNKS + " chunks, " + BATCH + " per model call")
+                .containsPattern("Embedded " + CHUNKS + " of " + CHUNKS + " chunks in \\d+s, [0-9.]+ chunks/s, 0 left");
     }
 
     @Test

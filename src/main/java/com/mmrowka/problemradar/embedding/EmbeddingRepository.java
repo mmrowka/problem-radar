@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,6 +25,11 @@ public class EmbeddingRepository {
 
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
+
+    /** How many chunks still need an embedding. */
+    public long countWithoutEmbedding() {
+        return jdbcClient.sql("SELECT count(*) FROM chunks WHERE embedding IS NULL").query(Long.class).single();
+    }
 
     /**
      * The next batch of chunks without an embedding, ordered by id, with ids greater than {@code afterId}.
@@ -49,10 +55,11 @@ public class EmbeddingRepository {
     /**
      * Saves one vector per chunk, in the same order as {@code chunks}. A chunk whose content changed
      * since it was read (the chunk job sets embedding back to NULL then) is left alone, so it is never
-     * saved with the vector of its old text.
+     * saved with the vector of its old text. One transaction: either the whole batch is saved or none of it.
      *
      * @return how many chunks got a vector
      */
+    @Transactional
     public int saveEmbeddings(List<EmbeddingChunk> chunks, List<float[]> embeddings) {
         if (chunks.size() != embeddings.size()) {
             throw new IllegalArgumentException(

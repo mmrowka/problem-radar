@@ -55,6 +55,11 @@ class EmbeddingRepositoryTests {
     }
 
     @Test
+    void countsChunksWithoutEmbedding() {
+        assertThat(embeddingRepository.countWithoutEmbedding()).isEqualTo(4);
+    }
+
+    @Test
     void readsEverythingInOneBatchWhenTheLimitIsLarger() {
         assertThat(embeddingRepository.findWithoutEmbedding(EmbeddingRepository.FIRST, 100))
                 .containsExactly(chunk(1), chunk(2), chunk(4), chunk(5));
@@ -93,6 +98,17 @@ class EmbeddingRepositoryTests {
 
         assertThat(saved).isEqualTo(1);
         assertThat(storedVector(2)).isNull();
+    }
+
+    @Test
+    void savesABatchInOneTransaction() {
+        float[] broken = vector(2);
+        broken[0] = Float.NaN; // pgvector refuses NaN, so the second row fails
+
+        assertThatThrownBy(() -> embeddingRepository.saveEmbeddings(List.of(chunk(1), chunk(2)),
+                List.of(vector(1), broken)))
+                .isInstanceOf(org.springframework.dao.DataAccessException.class);
+        assertThat(storedVector(1)).as("the first row of the failed batch").isNull();
     }
 
     @Test
