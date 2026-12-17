@@ -2,6 +2,7 @@ package com.mmrowka.problemradar;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.mmrowka.problemradar.chunking.ChunkingRunner;
 import com.mmrowka.problemradar.importer.RedditImportRunner;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -28,9 +29,17 @@ class ProblemRadarApplicationTests {
     @Autowired
     private ObjectProvider<RedditImportRunner> importRunner;
 
+    @Autowired
+    private ObjectProvider<ChunkingRunner> chunkingRunner;
+
     @Test
     void normalStartDoesNotRunTheImport() {
         assertThat(importRunner.getIfAvailable()).isNull();
+    }
+
+    @Test
+    void normalStartDoesNotRunChunking() {
+        assertThat(chunkingRunner.getIfAvailable()).isNull();
     }
 
     @Test
