@@ -1,4 +1,4 @@
-package com.mmrowka.problemradar.embedding;
+package com.mmrowka.problemradar.chunking.model;
 
 import lombok.Builder;
 

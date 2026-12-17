@@ -1,8 +1,10 @@
-package com.mmrowka.problemradar.embedding;
+package com.mmrowka.problemradar.chunking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import com.mmrowka.problemradar.chunking.model.Chunk;
+import com.mmrowka.problemradar.chunking.model.ChunkType;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,75 +18,75 @@ import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-class ParserTests {
+class ChunkParserTests {
 
     private static final String TITLE = "Title";
 
     @Nested
     class EmptyAndNullInput {
 
-        private final Parser parser = new Parser(3, 1);
+        private final ChunkParser chunkParser = new ChunkParser(3, 1);
 
         @Test
         void nullBodyGivesOnlyTheTitle() {
             // body is NULL in the database for removed and deleted posts
-            assertThatCode(() -> parser.parse(TITLE, null, List.of())).doesNotThrowAnyException();
-            assertThat(texts(parser.parse(TITLE, null, List.of()), ChunkType.POST)).containsExactly(TITLE);
+            assertThatCode(() -> chunkParser.parse(TITLE, null, List.of())).doesNotThrowAnyException();
+            assertThat(texts(chunkParser.parse(TITLE, null, List.of()), ChunkType.POST)).containsExactly(TITLE);
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   ", "\n\t"})
         void emptyBodyGivesOnlyTheTitle(String body) {
-            assertThat(texts(parser.parse(TITLE, body, List.of()), ChunkType.POST)).containsExactly(TITLE);
+            assertThat(texts(chunkParser.parse(TITLE, body, List.of()), ChunkType.POST)).containsExactly(TITLE);
         }
 
         @Test
         void nullTitleIsLeftOut() {
             // title is nullable in the database
-            assertThatCode(() -> parser.parse(null, "a b", List.of())).doesNotThrowAnyException();
-            assertThat(texts(parser.parse(null, "a b", List.of()), ChunkType.POST)).containsExactly("a b");
+            assertThatCode(() -> chunkParser.parse(null, "a b", List.of())).doesNotThrowAnyException();
+            assertThat(texts(chunkParser.parse(null, "a b", List.of()), ChunkType.POST)).containsExactly("a b");
         }
 
         @Test
         void emptyTitleIsLeftOut() {
-            assertThat(texts(parser.parse("", "a b", List.of()), ChunkType.POST)).containsExactly("a b");
+            assertThat(texts(chunkParser.parse("", "a b", List.of()), ChunkType.POST)).containsExactly("a b");
         }
 
         @Test
         void nullCommentListMeansNoComments() {
-            assertThatCode(() -> parser.parse(TITLE, "a", null)).doesNotThrowAnyException();
-            assertThat(texts(parser.parse(TITLE, "a", null), ChunkType.COMMENTS)).isEmpty();
+            assertThatCode(() -> chunkParser.parse(TITLE, "a", null)).doesNotThrowAnyException();
+            assertThat(texts(chunkParser.parse(TITLE, "a", null), ChunkType.COMMENTS)).isEmpty();
         }
 
         @Test
         void emptyCommentListMeansNoComments() {
-            assertThat(texts(parser.parse(TITLE, "a", List.of()), ChunkType.COMMENTS)).isEmpty();
+            assertThat(texts(chunkParser.parse(TITLE, "a", List.of()), ChunkType.COMMENTS)).isEmpty();
         }
 
         @Test
         void skipsNullComments() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", Arrays.asList("x", null, "y"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", Arrays.asList("x", null, "y"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title x y");
         }
 
         @Test
         void skipsEmptyComments() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("x", ""));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("x", ""));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title x");
         }
 
         @Test
         void skipsBlankComments() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("x", "   ", "\n"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("x", "   ", "\n"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title x");
         }
 
         @Test
         void collapsesWhitespace() {
-            List<Chunk> chunks = parser.parse(TITLE, "  a \n\t b  ", List.of(" x\n\ny "));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "  a \n\t b  ", List.of(" x\n\ny "));
 
             assertThat(texts(chunks, ChunkType.POST)).containsExactly("Title a b");
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title x y");
@@ -94,7 +96,7 @@ class ParserTests {
     @Nested
     class PostSizes {
 
-        private final Parser parser = new Parser(3, 1);
+        private final ChunkParser chunkParser = new ChunkParser(3, 1);
 
         @Test
         void oneWord() {
@@ -129,25 +131,25 @@ class ParserTests {
 
         @Test
         void numbersPostChunksFromZero() {
-            List<Chunk> chunks = parser.parse(TITLE, "A B C D E F G", List.of());
+            List<Chunk> chunks = chunkParser.parse(TITLE, "A B C D E F G", List.of());
 
             assertThat(chunks).extracting(Chunk::orderNumber).containsExactly(0, 1, 2);
             assertThat(chunks).extracting(Chunk::chunkType).containsOnly(ChunkType.POST);
         }
 
         private List<String> posts(String body) {
-            return texts(parser.parse(TITLE, body, List.of()), ChunkType.POST);
+            return texts(chunkParser.parse(TITLE, body, List.of()), ChunkType.POST);
         }
     }
 
     @Nested
     class CommentSizes {
 
-        private final Parser parser = new Parser(3, 1);
+        private final ChunkParser chunkParser = new ChunkParser(3, 1);
 
         @Test
         void shortCommentsShareAChunk() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("1", "2", "3"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("1", "2", "3"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title 1 2 3");
         }
@@ -155,21 +157,21 @@ class ParserTests {
         @Test
         void keepsASpaceBetweenComments() {
             // joining without a separator glued the last word of one comment to the first of the next
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("same here", "thanks"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("same here", "thanks"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title same here thanks");
         }
 
         @Test
         void chunksRunAcrossCommentBoundaries() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("1 2", "3 4 5"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("1 2", "3 4 5"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title 1 2 3", "Title 4 5");
         }
 
         @Test
         void longCommentIsSplit() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("1 2 3 4 5 6 7 8"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("1 2 3 4 5 6 7 8"));
 
             assertThat(texts(chunks, ChunkType.COMMENTS))
                     .containsExactly("Title 1 2 3", "Title 4 5 6", "Title 7 8");
@@ -177,7 +179,7 @@ class ParserTests {
 
         @Test
         void keepsCommentOrderAndNumbersChunksFromZero() {
-            List<Chunk> chunks = parser.parse(TITLE, "a", List.of("x", "1 2 3 4", "y", "z"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "a", List.of("x", "1 2 3 4", "y", "z"));
 
             List<Chunk> comments = chunks.stream().filter(c -> c.chunkType() == ChunkType.COMMENTS).toList();
             assertThat(comments).extracting(Chunk::chunk)
@@ -187,7 +189,7 @@ class ParserTests {
 
         @Test
         void putsPostChunksBeforeCommentChunks() {
-            List<Chunk> chunks = parser.parse(TITLE, "A B C D", List.of("x"));
+            List<Chunk> chunks = chunkParser.parse(TITLE, "A B C D", List.of("x"));
 
             assertThat(chunks).extracting(Chunk::chunkType)
                     .containsExactly(ChunkType.POST, ChunkType.POST, ChunkType.COMMENTS);
@@ -196,15 +198,15 @@ class ParserTests {
 
     @Test
     void givesEveryChunkItsOwnId() {
-        List<Chunk> chunks = new Parser(3, 1).parse(TITLE, words(10), List.of(words(10), words(2)));
+        List<Chunk> chunks = new ChunkParser(3, 1).parse(TITLE, words(10), List.of(words(10), words(2)));
 
         assertThat(chunks).extracting(Chunk::id).doesNotContainNull().doesNotHaveDuplicates();
     }
 
     @Test
     void defaultParserKeeps350WordsInOneChunk() {
-        assertThat(texts(new Parser().parse(TITLE, words(350), List.of()), ChunkType.POST)).hasSize(1);
-        assertThat(texts(new Parser().parse(TITLE, words(351), List.of()), ChunkType.POST)).hasSize(2);
+        assertThat(texts(new ChunkParser().parse(TITLE, words(350), List.of()), ChunkType.POST)).hasSize(1);
+        assertThat(texts(new ChunkParser().parse(TITLE, words(351), List.of()), ChunkType.POST)).hasSize(2);
     }
 
     /**
@@ -215,7 +217,7 @@ class ParserTests {
     @MethodSource("postSizes")
     void postChunksCoverTheBodyWithinTheLimit(int limit, int overlap, int size) {
         List<String> body = wordList(size);
-        List<List<String>> parts = bodyParts(new Parser(limit, overlap).parse(TITLE, String.join(" ", body), List.of()),
+        List<List<String>> parts = bodyParts(new ChunkParser(limit, overlap).parse(TITLE, String.join(" ", body), List.of()),
                 ChunkType.POST);
 
         assertThat(parts).allSatisfy(part -> assertThat(part).isNotEmpty().hasSizeLessThanOrEqualTo(limit));
@@ -234,7 +236,7 @@ class ParserTests {
     void commentChunksCoverTheCommentWithinTheLimit(int limit, int size) {
         List<String> comment = wordList(size);
         List<List<String>> parts = bodyParts(
-                new Parser(limit, 0).parse(TITLE, "a", List.of(String.join(" ", comment))), ChunkType.COMMENTS);
+                new ChunkParser(limit, 0).parse(TITLE, "a", List.of(String.join(" ", comment))), ChunkType.COMMENTS);
 
         assertThat(parts).allSatisfy(part -> assertThat(part).isNotEmpty().hasSizeLessThanOrEqualTo(limit));
         assertThat(parts.stream().flatMap(List::stream).toList()).isEqualTo(comment);
@@ -250,7 +252,7 @@ class ParserTests {
             comments.add(String.join(" ", all.subList(start, Math.min(start + length, size))));
         }
 
-        List<List<String>> parts = bodyParts(new Parser(limit, 0).parse(TITLE, "a", comments), ChunkType.COMMENTS);
+        List<List<String>> parts = bodyParts(new ChunkParser(limit, 0).parse(TITLE, "a", comments), ChunkType.COMMENTS);
 
         assertThat(parts).hasSize(Math.ceilDiv(size, limit));
         assertThat(parts).allSatisfy(part -> assertThat(part).isNotEmpty().hasSizeLessThanOrEqualTo(limit));

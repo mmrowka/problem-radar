@@ -1,21 +1,23 @@
-package com.mmrowka.problemradar.embedding;
+package com.mmrowka.problemradar.chunking;
 
+import com.mmrowka.problemradar.chunking.model.Chunk;
+import com.mmrowka.problemradar.chunking.model.ChunkType;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class Parser {
+public class ChunkParser {
 
     private final int wordLimit;
     private final int wordOverlapLimit;
 
-    public Parser() {
+    public ChunkParser() {
         this(350, 50);
     }
 
-    public Parser(int wordLimit, int wordOverlapLimit) {
+    public ChunkParser(int wordLimit, int wordOverlapLimit) {
         if (wordLimit < 1 || wordOverlapLimit < 0 || wordOverlapLimit >= wordLimit) {
             throw new IllegalArgumentException(
                     "Need wordLimit >= 1 and 0 <= wordOverlapLimit < wordLimit, got %d and %d"

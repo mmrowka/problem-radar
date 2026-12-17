@@ -1,8 +1,7 @@
 package com.mmrowka.problemradar.chunking;
 
-import com.mmrowka.problemradar.embedding.Chunk;
-import com.mmrowka.problemradar.embedding.ChunkType;
-import com.mmrowka.problemradar.embedding.Parser;
+import com.mmrowka.problemradar.chunking.model.Chunk;
+import com.mmrowka.problemradar.chunking.model.ChunkType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Profile;
@@ -34,7 +33,7 @@ public class ChunkingJob {
     private final JdbcClient jdbcClient;
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
-    private final Parser parser = new Parser();
+    private final ChunkParser chunkParser = new ChunkParser();
 
     public ChunkingSummary run() {
         Instant start = Instant.now();
@@ -83,7 +82,7 @@ public class ChunkingJob {
         List<Object[]> inserts = new ArrayList<>();
         List<Object[]> updates = new ArrayList<>();
         for (Post post : posts) {
-            for (Chunk chunk : parser.parse(post.title(), post.body(), comments.getOrDefault(post.id(), List.of()))) {
+            for (Chunk chunk : chunkParser.parse(post.title(), post.body(), comments.getOrDefault(post.id(), List.of()))) {
                 count(chunk, counter);
                 ChunkKey key = new ChunkKey(post.id(), chunk.chunkType().name(), chunk.orderNumber());
                 String oldContent = existing.remove(key);
