@@ -66,8 +66,7 @@ public class EmbeddingService {
                 return saved;
             }
 
-            List<float[]> embeddings = embedBatch(batch.stream().map(EmbeddingChunk::content).toList());
-            saved += embeddingRepository.saveEmbeddings(batch, embeddings);
+            saved += embedAndSave(batch);
             processed += batch.size();
             lastId = batch.getLast().id();
 
@@ -76,6 +75,20 @@ public class EmbeddingService {
                 log.info(progress.describe(processed, now));
                 lastLog = now;
             }
+        }
+    }
+
+    /**
+     * Embeds and saves one batch. A failure names the batch's chunk ids, in the order sent to the model,
+     * so the "Embedding N" in a dimension error is the N-th id, and the batch can be retried on its own.
+     */
+    private int embedAndSave(List<EmbeddingChunk> batch) {
+        try {
+            List<float[]> embeddings = embedBatch(batch.stream().map(EmbeddingChunk::content).toList());
+            return embeddingRepository.saveEmbeddings(batch, embeddings);
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("Embedding batch of %d chunks failed, chunk ids %s: %s"
+                    .formatted(batch.size(), batch.stream().map(EmbeddingChunk::id).toList(), e.getMessage()), e);
         }
     }
 

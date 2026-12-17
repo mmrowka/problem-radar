@@ -26,6 +26,9 @@ spring:
       embedding:
         options:
           model: nomic-embed-text
+          # truncate is not set, so Ollama's default (true) applies: an input longer than the model's context
+          # is cut silently instead of failing. Chunks are at most ~480 tokens, well under nomic-embed-text's
+          # 2048, so it does not matter here. Spring AI 1.1.8 has the option: spring.ai.ollama.embedding.options.truncate
 
 problem-radar:
   embedding:

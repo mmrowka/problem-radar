@@ -165,6 +165,20 @@ class EmbeddingServiceTests {
     }
 
     @Test
+    void namesTheChunkIdsOfTheFailedBatchInOrder() {
+        List<String> firstBatch = jdbcTemplate.queryForList(
+                "SELECT id::text FROM chunks ORDER BY id LIMIT " + BATCH, String.class);
+        when(embeddingModel.embed(anyList())).thenThrow(new RuntimeException("Ollama is down"));
+
+        assertThatThrownBy(() -> embeddingService.process())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("batch of " + BATCH + " chunks")
+                .hasMessageContaining("[" + String.join(", ", firstBatch) + "]")
+                .hasMessageEndingWith(": Ollama is down")
+                .hasRootCauseMessage("Ollama is down");
+    }
+
+    @Test
     void failsWhenAQueryVectorHasTheWrongDimensions() {
         when(embeddingModel.embed(anyString())).thenReturn(new float[384]);
 
