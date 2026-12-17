@@ -53,7 +53,7 @@ class RedditImportTests {
     @BeforeEach
     void resetData() throws Exception {
         createSource();
-        jdbcTemplate.execute("TRUNCATE posts, comments, problems, problem_posts");
+        jdbcTemplate.execute("TRUNCATE posts, comments, problems, problem_posts CASCADE");
     }
 
     @Test
