@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -90,6 +91,65 @@ class ChunkParserTests {
 
             assertThat(texts(chunks, ChunkType.POST)).containsExactly("Title a b");
             assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("Title x y");
+        }
+    }
+
+    @Nested
+    class ModerationMarkers {
+
+        private final ChunkParser chunkParser = new ChunkParser(3, 1);
+
+        @ParameterizedTest
+        @ValueSource(strings = {
+                "[ Removed by moderator ]",
+                "[ Removed by Reddit ]",
+                "[ Removed by Reddit on account of violating the [content policy](/help/contentpolicy). ]"
+        })
+        void bodyThatIsOnlyAMarkerGivesOnlyTheTitle(String marker) {
+            assertThat(texts(chunkParser.parse(TITLE, marker, List.of()), ChunkType.POST)).containsExactly(TITLE);
+        }
+
+        @Test
+        void markerSurroundedByWhitespaceIsDropped() {
+            List<Chunk> chunks = chunkParser.parse(TITLE, "  \n[ Removed by moderator ]\t ", List.of());
+
+            assertThat(texts(chunks, ChunkType.POST)).containsExactly(TITLE);
+        }
+
+        @Test
+        void titleThatIsOnlyAMarkerIsLeftOut() {
+            List<Chunk> chunks = chunkParser.parse("[ Removed by moderator ]", "a b", List.of("x"));
+
+            assertThat(texts(chunks, ChunkType.POST)).containsExactly("a b");
+            assertThat(texts(chunks, ChunkType.COMMENTS)).containsExactly("x");
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        void titleThatIsOnlyAMarkerWithoutBodyGivesNoChunks(String body) {
+            // the most common case: a removed post with no body and no comments
+            assertThat(chunkParser.parse("[ Removed by moderator ]", body, List.of())).isEmpty();
+        }
+
+        @Test
+        void titleAndBodyBothMarkersGiveNoPostChunk() {
+            List<Chunk> chunks = chunkParser.parse("[ Removed by Reddit ]", "[ Removed by Reddit ]", List.of());
+
+            assertThat(chunks).isEmpty();
+        }
+
+        @Test
+        void markerInsideLongerTextIsKept() {
+            List<Chunk> chunks = new ChunkParser().parse(TITLE, "edit: [ Removed by moderator ]", List.of());
+
+            assertThat(texts(chunks, ChunkType.POST)).containsExactly("Title edit: [ Removed by moderator ]");
+        }
+
+        @Test
+        void markerMatchIsCaseSensitive() {
+            List<Chunk> chunks = new ChunkParser().parse(TITLE, "[ removed by moderator ]", List.of());
+
+            assertThat(texts(chunks, ChunkType.POST)).containsExactly("Title [ removed by moderator ]");
         }
     }
 

@@ -6,12 +6,19 @@ import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public class ChunkParser {
 
     private final int wordLimit;
     private final int wordOverlapLimit;
+
+    private static final Set<String> MODERATION_MARKERS = Set.of(
+            "[ Removed by moderator ]",
+            "[ Removed by Reddit ]",
+            "[ Removed by Reddit on account of violating the [content policy](/help/contentpolicy). ]"
+    );
 
     public ChunkParser() {
         this(350, 50);
@@ -30,8 +37,9 @@ public class ChunkParser {
     public List<Chunk> parse(String title, String body, List<String> orderedComments) {
         List<Chunk> result = new ArrayList<>();
         String cleanTitle = StringUtils.hasText(title) ? String.join(" ", words(title)) : "";
+        cleanTitle = withoutMarker(cleanTitle);
 
-        parsePost(result, cleanTitle, words(body));
+        parsePost(result, cleanTitle, words(withoutMarker(body)));
         parseComments(result, cleanTitle, orderedComments == null ? List.of() : orderedComments);
 
         return result;
@@ -93,6 +101,10 @@ public class ChunkParser {
             return List.of();
         }
         return List.of(text.trim().split("\\s+"));
+    }
+
+    private static String withoutMarker(String text) {
+        return text != null && MODERATION_MARKERS.contains(text.strip()) ? "" : text;
     }
 
 }
